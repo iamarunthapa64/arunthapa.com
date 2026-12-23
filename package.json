@@ -1,0 +1,20 @@
+{
+  "name": "arun-site",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "migrate:base64": "node scripts/migrate-base64.mjs"
+  },
+  "dependencies": {
+    "cloudinary": "^2.6.0",
+    "mongoose": "^8.13.2",
+    "next": "^15.3.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}
