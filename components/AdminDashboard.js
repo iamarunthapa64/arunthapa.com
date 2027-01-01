@@ -136,7 +136,9 @@ export default function AdminDashboard({
       <div className="admin-top">
         <h1>Photos ({photos.length})</h1>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          {orderStatus && <span className="admin-status">{orderStatus}</span>}
+          <span className="admin-status">
+            {orderStatus || (photos.length > 1 ? 'Drag cards to reorder' : '')}
+          </span>
           <button
             type="button"
             className="admin-btn admin-btn-muted"
@@ -203,8 +205,8 @@ export default function AdminDashboard({
                 />
               </div>
               <div className="admin-card-actions">
-                <span>
-                  {photo.width}×{photo.height}
+                <span title="Drag to reorder">
+                  ⋮⋮ {photo.width}×{photo.height}
                 </span>
                 {confirmDeleteId === photo._id ? (
                   <div style={{ display: 'flex', gap: '.4rem' }}>

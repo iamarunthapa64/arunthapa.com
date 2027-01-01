@@ -175,7 +175,9 @@ export default function AdminVideoSection({
         <h1>
           {heading} ({items.length})
         </h1>
-        {orderStatus && <span className="admin-status">{orderStatus}</span>}
+        <span className="admin-status">
+          {orderStatus || (items.length > 1 ? 'Drag cards to reorder' : '')}
+        </span>
       </div>
 
       <form className="admin-upload-box" onSubmit={handleAdd}>
@@ -311,7 +313,9 @@ export default function AdminVideoSection({
                 ) : null}
               </div>
               <div className="admin-card-actions">
-                <span>{item.videoType === 'mp4' ? 'Uploaded MP4' : 'YouTube'}</span>
+                <span title="Drag to reorder">
+                  ⋮⋮ {item.videoType === 'mp4' ? 'Uploaded MP4' : 'YouTube'}
+                </span>
                 {confirmDeleteId === item._id ? (
                   <div style={{ display: 'flex', gap: '.4rem' }}>
                     <button
