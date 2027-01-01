@@ -35,6 +35,10 @@ export default function AdminVideoSection({
   const [adding, setAdding] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
+  const [editingId, setEditingId] = useState(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editSubtitle, setEditSubtitle] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const { getDragProps, getCardClass, orderStatus } = useDragReorder({
     items,
@@ -166,6 +170,55 @@ export default function AdminVideoSection({
       setError(err?.message || 'Failed to delete video.');
     } finally {
       setDeletingId(null);
+    }
+  }
+
+  function startEdit(item) {
+    setError('');
+    setConfirmDeleteId(null);
+    setEditingId(item._id);
+    setEditTitle(item.title || '');
+    setEditSubtitle(item.subtitle || '');
+  }
+
+  async function handleSaveEdit(id) {
+    if (!editTitle.trim()) {
+      setError('Title cannot be empty.');
+      return;
+    }
+    setError('');
+    setSavingEdit(true);
+    try {
+      const payload = { title: editTitle.trim() };
+      if (showSubtitle) {
+        payload.subtitle = editSubtitle.trim();
+      }
+      const res = await fetch(`${apiPath}/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to update.');
+      }
+      setItems((prev) =>
+        prev.map((item) =>
+          item._id === id
+            ? {
+                ...item,
+                title: data.title,
+                ...(showSubtitle ? { subtitle: data.subtitle ?? '' } : {}),
+              }
+            : item
+        )
+      );
+      setEditingId(null);
+      router.refresh();
+    } catch (err) {
+      setError(err?.message || 'Failed to update.');
+    } finally {
+      setSavingEdit(false);
     }
   }
 
@@ -304,14 +357,66 @@ export default function AdminVideoSection({
                   draggable={false}
                 />
               </div>
-              <div style={{ fontSize: '.9rem' }}>
-                {item.title}
-                {item.subtitle ? (
-                  <div style={{ fontSize: '.8rem', color: 'var(--muted)' }}>
-                    {item.subtitle}
+              {editingId === item._id ? (
+                <div style={{ display: 'grid', gap: '.45rem' }}>
+                  <input
+                    type="text"
+                    value={editTitle}
+                    onChange={(e) => setEditTitle(e.target.value)}
+                    disabled={savingEdit}
+                    aria-label="Edit title"
+                    style={{
+                      font: 'inherit',
+                      fontSize: '.85rem',
+                      padding: '.3rem .45rem',
+                      border: '1px solid var(--line)',
+                    }}
+                  />
+                  {showSubtitle && (
+                    <input
+                      type="text"
+                      value={editSubtitle}
+                      onChange={(e) => setEditSubtitle(e.target.value)}
+                      disabled={savingEdit}
+                      placeholder="Subtitle (optional)"
+                      aria-label="Edit subtitle"
+                      style={{
+                        font: 'inherit',
+                        fontSize: '.8rem',
+                        padding: '.3rem .45rem',
+                        border: '1px solid var(--line)',
+                      }}
+                    />
+                  )}
+                  <div style={{ display: 'flex', gap: '.4rem' }}>
+                    <button
+                      type="button"
+                      className="admin-btn"
+                      disabled={savingEdit}
+                      onClick={() => handleSaveEdit(item._id)}
+                    >
+                      {savingEdit ? 'Saving...' : 'Save'}
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn-muted"
+                      disabled={savingEdit}
+                      onClick={() => setEditingId(null)}
+                    >
+                      Cancel
+                    </button>
                   </div>
-                ) : null}
-              </div>
+                </div>
+              ) : (
+                <div style={{ fontSize: '.9rem' }}>
+                  {item.title}
+                  {item.subtitle ? (
+                    <div style={{ fontSize: '.8rem', color: 'var(--muted)' }}>
+                      {item.subtitle}
+                    </div>
+                  ) : null}
+                </div>
+              )}
               <div className="admin-card-actions">
                 <span title="Drag to reorder">
                   ⋮⋮ {item.videoType === 'mp4' ? 'Uploaded MP4' : 'YouTube'}
@@ -336,13 +441,22 @@ export default function AdminVideoSection({
                     </button>
                   </div>
                 ) : (
-                  <button
-                    type="button"
-                    className="admin-btn admin-btn-muted"
-                    onClick={() => setConfirmDeleteId(item._id)}
-                  >
-                    Delete
-                  </button>
+                  <div style={{ display: 'flex', gap: '.4rem' }}>
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn-muted"
+                      onClick={() => startEdit(item)}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn-muted"
+                      onClick={() => setConfirmDeleteId(item._id)}
+                    >
+                      Delete
+                    </button>
+                  </div>
                 )}
               </div>
             </div>

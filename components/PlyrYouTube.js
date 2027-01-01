@@ -10,8 +10,12 @@ export default function PlyrYouTube({
   title,
   muted = false,
   loop = false,
+  playing = true,
 }) {
   const containerRef = useRef(null);
+  const playerRef = useRef(null);
+  const playingRef = useRef(playing);
+  playingRef.current = playing;
 
   useEffect(() => {
     let player = null;
@@ -20,7 +24,7 @@ export default function PlyrYouTube({
     import('plyr').then(({ default: Plyr }) => {
       if (cancelled || !containerRef.current) return;
       player = new Plyr(containerRef.current, {
-        autoplay: true,
+        autoplay: playingRef.current,
         muted,
         loop: { active: loop },
         controls: [
@@ -39,28 +43,45 @@ export default function PlyrYouTube({
         },
       });
 
-      if (muted) {
-        player.on('ready', () => {
+      playerRef.current = player;
+
+      player.on('ready', () => {
+        if (muted) {
           player.muted = true;
+        }
+        if (playingRef.current) {
           const p = player.play();
           if (p && typeof p.catch === 'function') p.catch(() => {});
-        });
-      }
+        }
+      });
     });
 
     return () => {
       cancelled = true;
+      playerRef.current = null;
       if (player) {
         player.destroy();
       }
     };
   }, [ytId, videoUrl, muted, loop]);
 
+  useEffect(() => {
+    const player = playerRef.current;
+    if (!player) return;
+
+    if (playing) {
+      const p = player.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } else if (!document.fullscreenElement) {
+      player.pause();
+    }
+  }, [playing]);
+
   if (videoUrl) {
     return (
       <video
         ref={containerRef}
-        autoPlay
+        autoPlay={playing}
         muted={muted}
         loop={loop}
         playsInline
