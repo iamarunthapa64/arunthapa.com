@@ -88,7 +88,11 @@ header{grid-column:1;grid-row:1/3;position:sticky;top:0;height:100vh;height:100d
 .film h2{margin:1rem 0 0;font-size:1.1rem;font-weight:300;letter-spacing:.01em;text-align:center}
 .film p{margin:.15rem 0 0;color:var(--muted);font-size:.85rem;text-align:center}
 
-.about{display:grid;grid-template-columns:1fr;gap:3rem;max-width:560px;margin:0 auto;padding-bottom:2rem}
+.contact-split{display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr);gap:clamp(2rem,5vw,3.5rem);align-items:start;max-width:780px;margin:0 auto;padding-bottom:2rem}
+.contact-photo{margin:0}
+.contact-photo img{display:block;width:100%;height:auto}
+@media (max-width:720px){.contact-split{grid-template-columns:1fr}.contact-photo{max-width:250px}}
+.about{display:grid;grid-template-columns:1fr;gap:3rem;max-width:560px;margin:0;padding-bottom:0}
 .about h2{font-size:1.1rem;font-weight:300;text-transform:lowercase;margin:0 0 1rem}
 .about p{margin:0;max-width:44ch}
 .about ul{list-style:none;margin:0;padding:0}
