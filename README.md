@@ -76,3 +76,22 @@ Next.js (App Router, JavaScript) portfolio website built from `index_1.html`, us
 3. Add all variables from `.env.example` to the host's Environment Variables settings.
 4. Ensure your MongoDB Atlas Network Access allows connections from your hosting provider.
 5. Deploy (`npm run build` / `npm start`).
+
+## Cloudflare R2 Setup (for Videos > 100 MB)
+
+1. Create an R2 bucket (e.g. `arun-videos`) in Cloudflare and enable its **Public Development URL** (`https://pub-....r2.dev`) or connect a custom domain.
+2. Create an **R2 API Token** with **Object Read & Write** permissions for that bucket.
+3. Add `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, and `R2_PUBLIC_URL` to `.env` (and Vercel Environment Variables).
+4. In your R2 bucket **Settings → CORS Policy**, allow direct browser `PUT` uploads from localhost and your production domain:
+
+   ```json
+   [
+     {
+       "AllowedOrigins": ["http://localhost:3000", "https://arunthapa.com", "https://www.arunthapa.com"],
+       "AllowedMethods": ["GET", "PUT", "HEAD"],
+       "AllowedHeaders": ["*"],
+       "ExposeHeaders": ["ETag"],
+       "MaxAgeSeconds": 3600
+     }
+   ]
+   ```

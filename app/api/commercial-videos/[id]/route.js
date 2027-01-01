@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
 import { deleteFromCloudinary } from '@/lib/cloudinary';
+import { deleteFromR2 } from '@/lib/r2';
 import { connectDB } from '@/lib/db';
 import CommercialVideo from '@/models/CommercialVideo';
 
@@ -72,10 +73,14 @@ export async function DELETE(_request, { params }) {
       return NextResponse.json({ error: 'Commercial video not found.' }, { status: 404 });
     }
 
-    // Delete assets from Cloudinary first, then from MongoDB.
+    // Delete assets from storage first, then from MongoDB.
     await deleteFromCloudinary(video.thumbnailPublicId, 'image');
     if (video.videoPublicId) {
-      await deleteFromCloudinary(video.videoPublicId, 'video');
+      if (video.videoPublicId.startsWith('r2:')) {
+        await deleteFromR2(video.videoPublicId);
+      } else {
+        await deleteFromCloudinary(video.videoPublicId, 'video');
+      }
     }
 
     await CommercialVideo.findByIdAndDelete(id);

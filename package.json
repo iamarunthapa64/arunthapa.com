@@ -11,6 +11,8 @@
     "migrate:base64": "node scripts/migrate-base64.mjs"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1200.0",
+    "@aws-sdk/s3-request-presigner": "^3.1200.0",
     "cloudinary": "^2.6.0",
     "mongoose": "^8.13.2",
     "next": "^15.3.1",

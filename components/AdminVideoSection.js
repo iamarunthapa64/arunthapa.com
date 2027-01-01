@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import {
   prepareImageForUpload,
   uploadToCloudinaryWithProgress,
+  uploadToR2WithProgress,
 } from '@/lib/client-upload';
 import { useDragReorder } from '@/lib/useDragReorder';
 import { extractYouTubeId } from '@/lib/youtube';
@@ -91,22 +92,52 @@ export default function AdminVideoSection({
         'image'
       );
 
-      let uploadedVideo = null;
+      let videoUrl = '';
+      let videoPublicId = '';
       if (activeType === 'mp4') {
-        setStatus('Signing video upload...');
-        const videoSignRes = await fetch('/api/cloudinary/sign', { method: 'POST' });
-        const videoSigned = await videoSignRes.json().catch(() => ({}));
-        if (!videoSignRes.ok) {
-          throw new Error(videoSigned.error || 'Failed to sign video upload.');
-        }
+        setStatus('Preparing video upload...');
+        const r2SignRes = await fetch('/api/r2/sign', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            filename: videoFile.name,
+            contentType: videoFile.type || 'video/mp4',
+          }),
+        });
+        const r2Signed = await r2SignRes.json().catch(() => ({}));
 
-        setStatus('Uploading video (0%)...');
-        uploadedVideo = await uploadToCloudinaryWithProgress(
-          videoFile,
-          videoSigned,
-          (pct) => setStatus(`Uploading video (${pct}%)...`),
-          'video'
-        );
+        if (r2SignRes.ok && r2Signed.uploadUrl) {
+          setStatus('Uploading video to R2 (0%)...');
+          await uploadToR2WithProgress(videoFile, r2Signed.uploadUrl, (pct) =>
+            setStatus(`Uploading video to R2 (${pct}%)...`)
+          );
+          videoUrl = r2Signed.publicUrl;
+          videoPublicId = r2Signed.videoPublicId;
+        } else if (r2SignRes.status === 501) {
+          if (videoFile.size > 100 * 1024 * 1024) {
+            throw new Error(
+              'Video is over 100 MB. Add your Cloudflare R2 credentials to .env to upload videos larger than 100 MB.'
+            );
+          }
+          setStatus('Signing video upload...');
+          const videoSignRes = await fetch('/api/cloudinary/sign', { method: 'POST' });
+          const videoSigned = await videoSignRes.json().catch(() => ({}));
+          if (!videoSignRes.ok) {
+            throw new Error(videoSigned.error || 'Failed to sign video upload.');
+          }
+
+          setStatus('Uploading video (0%)...');
+          const uploadedVideo = await uploadToCloudinaryWithProgress(
+            videoFile,
+            videoSigned,
+            (pct) => setStatus(`Uploading video (${pct}%)...`),
+            'video'
+          );
+          videoUrl = uploadedVideo.secure_url;
+          videoPublicId = uploadedVideo.public_id;
+        } else {
+          throw new Error(r2Signed.error || 'Failed to sign R2 video upload.');
+        }
       }
 
       setStatus('Saving...');
@@ -119,8 +150,8 @@ export default function AdminVideoSection({
       if (activeType === 'youtube') {
         payload.youtubeUrl = youtubeUrl.trim();
       } else {
-        payload.videoUrl = uploadedVideo.secure_url;
-        payload.videoPublicId = uploadedVideo.public_id;
+        payload.videoUrl = videoUrl;
+        payload.videoPublicId = videoPublicId;
       }
       if (showSubtitle) {
         payload.subtitle = subtitle.trim();
