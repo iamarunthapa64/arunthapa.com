@@ -20,7 +20,7 @@ export default function ContactPage() {
               I’m Arun, a filmmaker and photographer based in Delhi. I document
               places and the ways people connect with them, bringing my own sense
               of nostalgia to the stories I tell. I’m drawn to the warmth and
-              texture of analogue film, and that sensibility finds its way into
+              texture of analog films, and that sensibility finds its way into
               my work. I take each project from direction through to the final
               deliverables myself.
             </p>
