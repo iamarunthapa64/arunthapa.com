@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import PlyrYouTube from '@/components/PlyrYouTube';
 
 export default function VideoPopup({
@@ -18,7 +18,17 @@ export default function VideoPopup({
   const [loadingMore, setLoadingMore] = useState(false);
   const [playingId, setPlayingId] = useState(null);
   const [hoveredId, setHoveredId] = useState(null);
-  const [activatedIds, setActivatedIds] = useState({});
+
+  useEffect(() => {
+    if (!playOnHover) return;
+    function onFullscreenChange() {
+      if (!document.fullscreenElement) {
+        setHoveredId(null);
+      }
+    }
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, [playOnHover]);
 
   async function handleLoadMore() {
     if (loadingMore || !hasMore || !loadMoreUrl) return;
@@ -57,10 +67,9 @@ export default function VideoPopup({
           const isYt = Boolean(item.ytId);
           const isPlayable = isMp4 || isYt;
 
-          const isHoverMounted = playOnHover && Boolean(activatedIds[item.id]);
           const isHovered = playOnHover && hoveredId === item.id;
           const isClickPlaying = !playOnHover && playingId === item.id;
-          const showPlayer = isPlayable && (isHoverMounted || isClickPlaying);
+          const showPlayer = isPlayable && (isHovered || isClickPlaying);
 
           if (isPlayable) {
             return (
@@ -68,15 +77,12 @@ export default function VideoPopup({
                 key={item.id}
                 className="film"
                 onMouseEnter={() => {
-                  if (!playOnHover) return;
-                  setHoveredId(item.id);
-                  setActivatedIds((prev) =>
-                    prev[item.id] ? prev : { ...prev, [item.id]: true }
-                  );
+                  if (playOnHover) setHoveredId(item.id);
                 }}
                 onMouseLeave={() => {
-                  if (!playOnHover) return;
-                  setHoveredId((prev) => (prev === item.id ? null : prev));
+                  if (playOnHover && !document.fullscreenElement) {
+                    setHoveredId((prev) => (prev === item.id ? null : prev));
+                  }
                 }}
               >
                 {showPlayer ? (
@@ -89,7 +95,7 @@ export default function VideoPopup({
                         title={item.title}
                         muted={playOnHover}
                         loop={playOnHover}
-                        playing={playOnHover ? isHovered : true}
+                        playing
                       />
                     ) : (
                       <iframe
@@ -107,7 +113,6 @@ export default function VideoPopup({
                     aria-label={`Play ${item.title}`}
                     onClick={() => {
                       if (playOnHover) {
-                        setActivatedIds((prev) => ({ ...prev, [item.id]: true }));
                         setHoveredId(item.id);
                       } else {
                         setPlayingId(item.id);
