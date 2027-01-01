@@ -1,69 +1,141 @@
 'use client';
 
 import { useState } from 'react';
+import PlyrYouTube from '@/components/PlyrYouTube';
 
-export default function VideoPopup({ items = [] }) {
+export default function VideoPopup({
+  items: initialItems = [],
+  usePlyr = false,
+  masonry = false,
+  columns = 3,
+  initialHasMore = false,
+  loadMoreUrl = '',
+  pageSize = 4,
+}) {
+  const [items, setItems] = useState(initialItems);
+  const [hasMore, setHasMore] = useState(initialHasMore);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [playingId, setPlayingId] = useState(null);
 
-  return (
-    <div className="grid">
-      {items.map((item) => {
-        const isPlaying = item.ytId && playingId === item.id;
+  async function handleLoadMore() {
+    if (loadingMore || !hasMore || !loadMoreUrl) return;
+    setLoadingMore(true);
+    try {
+      const res = await fetch(`${loadMoreUrl}?skip=${items.length}&limit=${pageSize}`);
+      if (!res.ok) throw new Error('Failed to load more videos');
+      const data = await res.json();
+      const mapped = (data.videos || []).map((doc) => ({
+        id: doc._id,
+        title: doc.title,
+        subtitle: doc.subtitle || '',
+        videoType: doc.videoType || 'youtube',
+        ytId: doc.ytId || '',
+        videoUrl: doc.videoUrl || '',
+        href: doc.youtubeUrl || doc.videoUrl || '#',
+        thumbUrl: doc.thumbUrl || doc.thumbnailUrl,
+      }));
+      setItems((prev) => [...prev, ...mapped]);
+      setHasMore(Boolean(data.hasMore));
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
-        if (item.ytId) {
-          return (
-            <div key={item.id} className="film">
-              {isPlaying ? (
-                <span className="still">
-                  <iframe
-                    src={`https://www.youtube.com/embed/${item.ytId}?autoplay=1&rel=0&modestbranding=1&fs=1`}
-                    title={item.title}
-                    allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-                    allowFullScreen
-                  />
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  className="film-btn"
-                  aria-label={`Play ${item.title}`}
-                  onClick={() => setPlayingId(item.id)}
-                >
-                  <span className="still">
-                    {item.thumbUrl ? (
-                      <img src={item.thumbUrl} alt="" loading="lazy" />
+  const containerClass = masonry
+    ? 'grid-masonry'
+    : columns === 2
+      ? 'grid grid-2'
+      : 'grid';
+
+  return (
+    <>
+      <div className={containerClass}>
+        {items.map((item) => {
+          const isMp4 = item.videoType === 'mp4' && Boolean(item.videoUrl);
+          const isYt = Boolean(item.ytId);
+          const isPlayable = isMp4 || isYt;
+          const isPlaying = isPlayable && playingId === item.id;
+          const stillClass = isMp4 ? 'still still-reel' : 'still';
+
+          if (isPlayable) {
+            return (
+              <div key={item.id} className="film">
+                {isPlaying ? (
+                  <span className={stillClass}>
+                    {usePlyr || isMp4 ? (
+                      <PlyrYouTube
+                        ytId={item.ytId}
+                        videoUrl={item.videoUrl}
+                        poster={item.thumbUrl}
+                        title={item.title}
+                      />
                     ) : (
-                      <i className={item.thumbClass || 't4'} />
+                      <iframe
+                        src={`https://www.youtube.com/embed/${item.ytId}?autoplay=1&rel=0&modestbranding=1&fs=1`}
+                        title={item.title}
+                        allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+                        allowFullScreen
+                      />
                     )}
                   </span>
-                </button>
-              )}
+                ) : (
+                  <button
+                    type="button"
+                    className="film-btn"
+                    aria-label={`Play ${item.title}`}
+                    onClick={() => setPlayingId(item.id)}
+                  >
+                    <span className={stillClass}>
+                      {item.thumbUrl ? (
+                        <img src={item.thumbUrl} alt="" loading="lazy" />
+                      ) : (
+                        <i className={item.thumbClass || 't4'} />
+                      )}
+                    </span>
+                  </button>
+                )}
+                <h2>{item.title}</h2>
+                {item.subtitle && <p>{item.subtitle}</p>}
+              </div>
+            );
+          }
+
+          return (
+            <a
+              key={item.id}
+              className="film"
+              href={item.href}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span className={stillClass}>
+                {item.thumbUrl ? (
+                  <img src={item.thumbUrl} alt="" loading="lazy" />
+                ) : (
+                  <i className={item.thumbClass || 't4'} />
+                )}
+              </span>
               <h2>{item.title}</h2>
               {item.subtitle && <p>{item.subtitle}</p>}
-            </div>
+            </a>
           );
-        }
+        })}
+      </div>
 
-        return (
-          <a
-            key={item.id}
-            className="film"
-            href={item.href}
-            target="_blank"
-            rel="noopener noreferrer"
+      {hasMore && (
+        <div className="load-more-wrap">
+          <button
+            type="button"
+            className="load-more"
+            onClick={handleLoadMore}
+            disabled={loadingMore}
           >
-            <span className="still">
-              {item.thumbUrl ? (
-                <img src={item.thumbUrl} alt="" loading="lazy" />
-              ) : (
-                <i className={item.thumbClass || 't4'} />
-              )}
-            </span>
-            <h2>{item.title}</h2>
-            {item.subtitle && <p>{item.subtitle}</p>}
-          </a>
-        );
-      })}
-    </div>
+            {loadingMore ? 'loading...' : 'load more'}
+          </button>
+        </div>
+      )}
+    </>
   );
 }

@@ -18,8 +18,10 @@ async function getAllProjectVideos() {
     return docs.map((doc) => ({
       id: String(doc._id),
       title: doc.title,
-      ytId: doc.ytId,
-      href: doc.youtubeUrl,
+      videoType: doc.videoType || 'youtube',
+      ytId: doc.ytId || '',
+      videoUrl: doc.videoUrl || '',
+      href: doc.youtubeUrl || doc.videoUrl || '#',
       thumbUrl: cloudinaryTransform(doc.thumbnailUrl, 'f_auto,q_auto,w_1200,c_limit'),
     }));
   } catch (err) {
@@ -36,7 +38,7 @@ export default async function ProjectsPage() {
   return (
     <section className="view" id="v-projects" aria-label="Projects">
       <h1 className="kicker">Projects</h1>
-      <VideoPopup items={items} />
+      <VideoPopup items={items} usePlyr masonry />
     </section>
   );
 }

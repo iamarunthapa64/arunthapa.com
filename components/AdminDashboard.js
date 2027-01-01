@@ -245,6 +245,7 @@ export default function AdminDashboard({
         apiPath="/api/project-videos"
         reorderType="project-videos"
         initialItems={initialVideos}
+        allowMp4
         titlePlaceholder="e.g. Humayun's Tomb"
       />
 

@@ -11,8 +11,11 @@ function serializeProjectVideo(doc) {
     _id: String(doc._id),
     projectSlug: doc.projectSlug,
     title: doc.title,
-    youtubeUrl: doc.youtubeUrl,
-    ytId: doc.ytId,
+    videoType: doc.videoType || 'youtube',
+    youtubeUrl: doc.youtubeUrl || '',
+    ytId: doc.ytId || '',
+    videoUrl: doc.videoUrl || '',
+    videoPublicId: doc.videoPublicId || '',
     thumbnailUrl: doc.thumbnailUrl,
     thumbUrl: cloudinaryTransform(doc.thumbnailUrl, 'f_auto,q_auto,w_1200,c_limit'),
     thumbnailPublicId: doc.thumbnailPublicId,
@@ -53,24 +56,44 @@ export async function POST(request) {
         ? body.projectSlug.trim()
         : 'projects';
     const title = typeof body?.title === 'string' ? body.title.trim() : '';
+    const videoType = body?.videoType === 'mp4' ? 'mp4' : 'youtube';
     const youtubeUrl = typeof body?.youtubeUrl === 'string' ? body.youtubeUrl.trim() : '';
+    const videoUrl = typeof body?.videoUrl === 'string' ? body.videoUrl.trim() : '';
+    const videoPublicId =
+      typeof body?.videoPublicId === 'string' ? body.videoPublicId.trim() : '';
     const thumbnailUrl = typeof body?.thumbnailUrl === 'string' ? body.thumbnailUrl.trim() : '';
     const thumbnailPublicId =
       typeof body?.thumbnailPublicId === 'string' ? body.thumbnailPublicId.trim() : '';
 
-    if (!title || !youtubeUrl || !thumbnailUrl || !thumbnailPublicId) {
+    if (!title || !thumbnailUrl || !thumbnailPublicId) {
       return NextResponse.json(
-        { error: 'Title, YouTube link, and thumbnail photo are required.' },
+        { error: 'Title and thumbnail photo are required.' },
         { status: 400 }
       );
     }
 
-    const ytId = extractYouTubeId(youtubeUrl);
-    if (!ytId) {
-      return NextResponse.json(
-        { error: 'Invalid YouTube link. Please paste a valid YouTube video URL.' },
-        { status: 400 }
-      );
+    let ytId = '';
+    if (videoType === 'youtube') {
+      if (!youtubeUrl) {
+        return NextResponse.json(
+          { error: 'YouTube link is required.' },
+          { status: 400 }
+        );
+      }
+      ytId = extractYouTubeId(youtubeUrl) || '';
+      if (!ytId) {
+        return NextResponse.json(
+          { error: 'Invalid YouTube link. Please paste a valid YouTube video URL.' },
+          { status: 400 }
+        );
+      }
+    } else {
+      if (!videoUrl || !videoPublicId) {
+        return NextResponse.json(
+          { error: 'MP4 video upload is required.' },
+          { status: 400 }
+        );
+      }
     }
 
     await connectDB();
@@ -80,8 +103,11 @@ export async function POST(request) {
     const created = await ProjectVideo.create({
       projectSlug,
       title,
-      youtubeUrl,
+      videoType,
+      youtubeUrl: videoType === 'youtube' ? youtubeUrl : '',
       ytId,
+      videoUrl: videoType === 'mp4' ? videoUrl : '',
+      videoPublicId: videoType === 'mp4' ? videoPublicId : '',
       thumbnailUrl,
       thumbnailPublicId,
       order: nextOrder,

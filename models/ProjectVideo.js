@@ -13,14 +13,29 @@ const ProjectVideoSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    videoType: {
+      type: String,
+      enum: ['youtube', 'mp4'],
+      default: 'youtube',
+    },
     youtubeUrl: {
       type: String,
-      required: true,
+      default: '',
       trim: true,
     },
     ytId: {
       type: String,
-      required: true,
+      default: '',
+      trim: true,
+    },
+    videoUrl: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    videoPublicId: {
+      type: String,
+      default: '',
       trim: true,
     },
     thumbnailUrl: {

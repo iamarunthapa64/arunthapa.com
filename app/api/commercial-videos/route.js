@@ -20,14 +20,33 @@ function serializeCommercialVideo(doc) {
   };
 }
 
-export async function GET() {
+export async function GET(request) {
   try {
     if (!process.env.MONGODB_URI) {
-      return NextResponse.json({ videos: [] });
+      return NextResponse.json({ videos: [], hasMore: false });
     }
+
+    const { searchParams } = new URL(request.url);
+    const skip = Math.max(0, Number.parseInt(searchParams.get('skip') || '0', 10) || 0);
+    const limitParam = searchParams.get('limit');
+    const limit = limitParam
+      ? Math.min(50, Math.max(1, Number.parseInt(limitParam, 10) || 4))
+      : null;
+
     await connectDB();
-    const docs = await CommercialVideo.find({}).sort({ order: 1, createdAt: -1 }).lean();
-    return NextResponse.json({ videos: docs.map(serializeCommercialVideo) });
+    let query = CommercialVideo.find({}).sort({ order: 1, createdAt: -1 }).skip(skip);
+    if (limit !== null) {
+      query = query.limit(limit + 1);
+    }
+
+    const docs = await query.lean();
+    const hasMore = limit !== null ? docs.length > limit : false;
+    const sliced = limit !== null ? docs.slice(0, limit) : docs;
+
+    return NextResponse.json({
+      videos: sliced.map(serializeCommercialVideo),
+      hasMore,
+    });
   } catch (err) {
     console.error('GET /api/commercial-videos error:', err);
     return NextResponse.json(

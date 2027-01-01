@@ -22,8 +22,12 @@ export async function DELETE(_request, { params }) {
       return NextResponse.json({ error: 'Project video not found.' }, { status: 404 });
     }
 
-    // Delete thumbnail from Cloudinary first, then from MongoDB.
-    await deleteFromCloudinary(video.thumbnailPublicId);
+    // Delete assets from Cloudinary first, then from MongoDB.
+    await deleteFromCloudinary(video.thumbnailPublicId, 'image');
+    if (video.videoPublicId) {
+      await deleteFromCloudinary(video.videoPublicId, 'video');
+    }
+
     await ProjectVideo.findByIdAndDelete(id);
 
     revalidatePath('/projects');

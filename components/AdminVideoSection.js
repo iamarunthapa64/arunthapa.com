@@ -15,15 +15,19 @@ export default function AdminVideoSection({
   reorderType,
   initialItems = [],
   showSubtitle = false,
+  allowMp4 = false,
   titlePlaceholder = 'e.g. Video title',
 }) {
   const router = useRouter();
   const thumbInputRef = useRef(null);
+  const videoInputRef = useRef(null);
 
   const [items, setItems] = useState(initialItems);
+  const [videoType, setVideoType] = useState('youtube');
   const [title, setTitle] = useState('');
   const [subtitle, setSubtitle] = useState('');
   const [youtubeUrl, setYoutubeUrl] = useState('');
+  const [videoFile, setVideoFile] = useState(null);
   const [thumbFile, setThumbFile] = useState(null);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
@@ -47,8 +51,12 @@ export default function AdminVideoSection({
       setError('Please enter a title.');
       return;
     }
-    if (!extractYouTubeId(youtubeUrl)) {
+    if (videoType === 'youtube' && !extractYouTubeId(youtubeUrl)) {
       setError('Please enter a valid YouTube link.');
+      return;
+    }
+    if (videoType === 'mp4' && !videoFile) {
+      setError('Please select an MP4/video file to upload.');
       return;
     }
     if (!thumbFile) {
@@ -69,19 +77,44 @@ export default function AdminVideoSection({
       }
 
       setStatus('Uploading thumbnail (0%)...');
-      const uploaded = await uploadToCloudinaryWithProgress(
+      const uploadedThumb = await uploadToCloudinaryWithProgress(
         preparedThumb,
         signed,
-        (pct) => setStatus(`Uploading thumbnail (${pct}%)...`)
+        (pct) => setStatus(`Uploading thumbnail (${pct}%)...`),
+        'image'
       );
+
+      let uploadedVideo = null;
+      if (videoType === 'mp4') {
+        setStatus('Signing video upload...');
+        const videoSignRes = await fetch('/api/cloudinary/sign', { method: 'POST' });
+        const videoSigned = await videoSignRes.json().catch(() => ({}));
+        if (!videoSignRes.ok) {
+          throw new Error(videoSigned.error || 'Failed to sign video upload.');
+        }
+
+        setStatus('Uploading video (0%)...');
+        uploadedVideo = await uploadToCloudinaryWithProgress(
+          videoFile,
+          videoSigned,
+          (pct) => setStatus(`Uploading video (${pct}%)...`),
+          'video'
+        );
+      }
 
       setStatus('Saving...');
       const payload = {
         title: title.trim(),
-        youtubeUrl: youtubeUrl.trim(),
-        thumbnailUrl: uploaded.secure_url,
-        thumbnailPublicId: uploaded.public_id,
+        videoType,
+        thumbnailUrl: uploadedThumb.secure_url,
+        thumbnailPublicId: uploadedThumb.public_id,
       };
+      if (videoType === 'youtube') {
+        payload.youtubeUrl = youtubeUrl.trim();
+      } else {
+        payload.videoUrl = uploadedVideo.secure_url;
+        payload.videoPublicId = uploadedVideo.public_id;
+      }
       if (showSubtitle) {
         payload.subtitle = subtitle.trim();
       }
@@ -100,10 +133,10 @@ export default function AdminVideoSection({
       setTitle('');
       setSubtitle('');
       setYoutubeUrl('');
+      setVideoFile(null);
       setThumbFile(null);
-      if (thumbInputRef.current) {
-        thumbInputRef.current.value = '';
-      }
+      if (thumbInputRef.current) thumbInputRef.current.value = '';
+      if (videoInputRef.current) videoInputRef.current.value = '';
       setStatus('Added!');
       router.refresh();
     } catch (err) {
@@ -143,6 +176,21 @@ export default function AdminVideoSection({
       </div>
 
       <form className="admin-upload-box" onSubmit={handleAdd}>
+        {allowMp4 && (
+          <div className="admin-field">
+            <label htmlFor={`${apiPath}-type`}>Format</label>
+            <select
+              id={`${apiPath}-type`}
+              value={videoType}
+              onChange={(e) => setVideoType(e.target.value)}
+              disabled={adding}
+            >
+              <option value="youtube">YouTube video (16:9)</option>
+              <option value="mp4">Reel / MP4 upload (9:16)</option>
+            </select>
+          </div>
+        )}
+
         <div className="admin-field">
           <label htmlFor={`${apiPath}-title`}>Title</label>
           <input
@@ -170,18 +218,33 @@ export default function AdminVideoSection({
           </div>
         )}
 
-        <div className="admin-field">
-          <label htmlFor={`${apiPath}-youtube`}>YouTube link</label>
-          <input
-            id={`${apiPath}-youtube`}
-            type="url"
-            placeholder="https://youtu.be/... or https://www.youtube.com/watch?v=..."
-            value={youtubeUrl}
-            onChange={(e) => setYoutubeUrl(e.target.value)}
-            disabled={adding}
-            required
-          />
-        </div>
+        {videoType === 'youtube' ? (
+          <div className="admin-field">
+            <label htmlFor={`${apiPath}-youtube`}>YouTube link</label>
+            <input
+              id={`${apiPath}-youtube`}
+              type="url"
+              placeholder="https://youtu.be/... or https://www.youtube.com/watch?v=..."
+              value={youtubeUrl}
+              onChange={(e) => setYoutubeUrl(e.target.value)}
+              disabled={adding}
+              required
+            />
+          </div>
+        ) : (
+          <div className="admin-field">
+            <label htmlFor={`${apiPath}-mp4`}>Reel video file (.mp4 / .mov / .webm)</label>
+            <input
+              ref={videoInputRef}
+              id={`${apiPath}-mp4`}
+              type="file"
+              accept="video/mp4,video/quicktime,video/webm,video/*"
+              disabled={adding}
+              onChange={(e) => setVideoFile(e.target.files?.[0] || null)}
+              required
+            />
+          </div>
+        )}
 
         <div className="admin-field">
           <label htmlFor={`${apiPath}-thumb`}>Thumbnail photo</label>
@@ -225,7 +288,10 @@ export default function AdminVideoSection({
               key={item._id}
               {...getDragProps(index)}
             >
-              <div className="admin-card-img" style={{ aspectRatio: '16/9' }}>
+              <div
+                className="admin-card-img"
+                style={{ aspectRatio: item.videoType === 'mp4' ? '9/16' : '16/9' }}
+              >
                 <img
                   src={item.thumbUrl || item.thumbnailUrl}
                   alt=""
@@ -242,7 +308,7 @@ export default function AdminVideoSection({
                 ) : null}
               </div>
               <div className="admin-card-actions">
-                <span>YouTube</span>
+                <span>{item.videoType === 'mp4' ? 'Reel (MP4)' : 'YouTube'}</span>
                 {confirmDeleteId === item._id ? (
                   <div style={{ display: 'flex', gap: '.4rem' }}>
                     <button
