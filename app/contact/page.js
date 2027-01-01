@@ -15,7 +15,7 @@ export default function ContactPage() {
         </figure>
         <div className="about">
           <div>
-            <h2>About</h2>
+            <h2>about me</h2>
             <p>
               I’m Arun, a filmmaker and photographer based in Delhi. I document
               places and the ways people connect with them, bringing my own sense
