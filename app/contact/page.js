@@ -17,21 +17,21 @@ export default function ContactPage() {
           <div>
             <h2>About</h2>
             <p>
-              I’m a filmmaker and photographer based out of Delhi. I moodboard and
-              plan my shoots, but I capture them as I experience them. My first
-              experience of a place decides the visual language, and I finish in
-              post with a nostalgic, filmic look.
+              I’m Arun, a filmmaker and photographer based in Delhi. I document
+              places and the ways people connect with them, bringing my own sense
+              of nostalgia to the stories I tell. I’m drawn to the warmth and
+              texture of analogue film, and that sensibility finds its way into
+              my work. I take each project from direction through to the final
+              deliverables myself.
             </p>
           </div>
           <div>
-            <h2>say hello</h2>
-            <ul>
-              <li>
-                <a href="mailto:hello.arunthapa@gmail.com">
-                  <span>hello.arunthapa@gmail.com</span>
-                </a>
-              </li>
-            </ul>
+            <p>
+              work with me :{' '}
+              <a href="mailto:hello.arunthapa@gmail.com">
+                hello.arunthapa@gmail.com
+              </a>
+            </p>
           </div>
         </div>
       </div>
