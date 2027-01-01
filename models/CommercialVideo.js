@@ -12,14 +12,29 @@ const CommercialVideoSchema = new mongoose.Schema(
       default: '',
       trim: true,
     },
+    videoType: {
+      type: String,
+      enum: ['mp4', 'youtube'],
+      default: 'mp4',
+    },
+    videoUrl: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    videoPublicId: {
+      type: String,
+      default: '',
+      trim: true,
+    },
     youtubeUrl: {
       type: String,
-      required: true,
+      default: '',
       trim: true,
     },
     ytId: {
       type: String,
-      required: true,
+      default: '',
       trim: true,
     },
     thumbnailUrl: {

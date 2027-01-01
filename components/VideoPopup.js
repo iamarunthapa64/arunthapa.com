@@ -6,8 +6,8 @@ import PlyrYouTube from '@/components/PlyrYouTube';
 export default function VideoPopup({
   items: initialItems = [],
   usePlyr = false,
-  masonry = false,
   columns = 3,
+  aspect = '16/9',
   initialHasMore = false,
   loadMoreUrl = '',
   pageSize = 4,
@@ -43,11 +43,8 @@ export default function VideoPopup({
     }
   }
 
-  const containerClass = masonry
-    ? 'grid-masonry'
-    : columns === 2
-      ? 'grid grid-2'
-      : 'grid';
+  const containerClass = columns === 2 ? 'grid grid-2' : 'grid';
+  const stillClass = aspect === '4/3' ? 'still still-4x3' : 'still';
 
   return (
     <>
@@ -57,7 +54,6 @@ export default function VideoPopup({
           const isYt = Boolean(item.ytId);
           const isPlayable = isMp4 || isYt;
           const isPlaying = isPlayable && playingId === item.id;
-          const stillClass = isMp4 ? 'still still-reel' : 'still';
 
           if (isPlayable) {
             return (

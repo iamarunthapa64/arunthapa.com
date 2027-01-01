@@ -255,6 +255,7 @@ export default function AdminDashboard({
         reorderType="commercial-videos"
         initialItems={initialCommercialVideos}
         showSubtitle
+        mp4Only
         titlePlaceholder="e.g. Client name"
       />
     </div>

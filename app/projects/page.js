@@ -38,7 +38,7 @@ export default async function ProjectsPage() {
   return (
     <section className="view" id="v-projects" aria-label="Projects">
       <h1 className="kicker">Projects</h1>
-      <VideoPopup items={items} usePlyr masonry />
+      <VideoPopup items={items} usePlyr columns={2} aspect="4/3" />
     </section>
   );
 }

@@ -25,8 +25,10 @@ async function getCommercialVideos() {
       id: String(doc._id),
       title: doc.title,
       subtitle: doc.subtitle || '',
-      ytId: doc.ytId,
-      href: doc.youtubeUrl,
+      videoType: doc.videoType || (doc.videoUrl ? 'mp4' : 'youtube'),
+      videoUrl: doc.videoUrl || '',
+      ytId: doc.ytId || '',
+      href: doc.videoUrl || doc.youtubeUrl || '#',
       thumbUrl: cloudinaryTransform(doc.thumbnailUrl, 'f_auto,q_auto,w_1200,c_limit'),
     }));
     return { videos, hasMore };
@@ -47,6 +49,7 @@ export default async function CommercialPage() {
         items={items}
         usePlyr
         columns={2}
+        aspect="4/3"
         initialHasMore={hasMore}
         loadMoreUrl="/api/commercial-videos"
         pageSize={PAGE_SIZE}

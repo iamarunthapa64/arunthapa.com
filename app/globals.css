@@ -63,13 +63,9 @@ header{grid-column:1;grid-row:1/3;position:sticky;top:0;height:100vh;height:100d
 .grid-2{grid-template-columns:repeat(2,1fr)}
 @media (max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:560px){.grid,.grid-2{grid-template-columns:1fr}}
-.grid-masonry{column-count:3;column-gap:clamp(1rem,2vw,2rem)}
-@media (max-width:900px){.grid-masonry{column-count:2}}
-@media (max-width:560px){.grid-masonry{column-count:1}}
-.grid-masonry .film{break-inside:avoid;margin-bottom:2.5rem}
 .film{display:block}
 .still{display:block;aspect-ratio:16/9;overflow:hidden;background:var(--b)}
-.still-reel{aspect-ratio:9/16}
+.still-4x3{aspect-ratio:4/3}
 .still i,.still img,.still iframe,.still video{display:block;width:100%;height:100%;object-fit:cover;border:0;transition:transform .6s ease}
 .still .plyr{width:100%;height:100%;--plyr-color-main:var(--ink)}
 .film-btn{display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
@@ -78,8 +74,8 @@ header{grid-column:1;grid-row:1/3;position:sticky;top:0;height:100vh;height:100d
 .t2{background:radial-gradient(ellipse at 70% 40%,#f0d6b8 0,transparent 22%),linear-gradient(200deg,var(--c),var(--d))}
 .t3{background:linear-gradient(180deg,var(--f),var(--e))}
 .t4{background:radial-gradient(ellipse at 50% 70%,#cfd8d2 0,transparent 26%),linear-gradient(170deg,var(--b),var(--a))}
-.film h2{margin:1rem 0 0;font-size:1.1rem;font-weight:300;text-transform:uppercase;letter-spacing:.01em}
-.film p{margin:.15rem 0 0;color:var(--muted);font-size:.85rem}
+.film h2{margin:1rem 0 0;font-size:1.1rem;font-weight:300;text-transform:uppercase;letter-spacing:.01em;text-align:center}
+.film p{margin:.15rem 0 0;color:var(--muted);font-size:.85rem;text-align:center}
 
 .about{display:grid;grid-template-columns:1fr;gap:3rem;max-width:560px;margin:0 auto;padding-bottom:2rem}
 .about h2{font-size:1.1rem;font-weight:300;text-transform:lowercase;margin:0 0 1rem}

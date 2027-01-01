@@ -22,8 +22,12 @@ export async function DELETE(_request, { params }) {
       return NextResponse.json({ error: 'Commercial video not found.' }, { status: 404 });
     }
 
-    // Delete thumbnail from Cloudinary first, then from MongoDB.
-    await deleteFromCloudinary(video.thumbnailPublicId);
+    // Delete assets from Cloudinary first, then from MongoDB.
+    await deleteFromCloudinary(video.thumbnailPublicId, 'image');
+    if (video.videoPublicId) {
+      await deleteFromCloudinary(video.videoPublicId, 'video');
+    }
+
     await CommercialVideo.findByIdAndDelete(id);
 
     revalidatePath('/commercial');

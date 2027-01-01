@@ -3,7 +3,6 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
 import { cloudinaryTransform } from '@/lib/cloudinary-url';
 import { connectDB } from '@/lib/db';
-import { extractYouTubeId } from '@/lib/youtube';
 import CommercialVideo from '@/models/CommercialVideo';
 
 function serializeCommercialVideo(doc) {
@@ -11,8 +10,11 @@ function serializeCommercialVideo(doc) {
     _id: String(doc._id),
     title: doc.title,
     subtitle: doc.subtitle || '',
-    youtubeUrl: doc.youtubeUrl,
-    ytId: doc.ytId,
+    videoType: doc.videoType || (doc.videoUrl ? 'mp4' : 'youtube'),
+    videoUrl: doc.videoUrl || '',
+    videoPublicId: doc.videoPublicId || '',
+    youtubeUrl: doc.youtubeUrl || '',
+    ytId: doc.ytId || '',
     thumbnailUrl: doc.thumbnailUrl,
     thumbUrl: cloudinaryTransform(doc.thumbnailUrl, 'f_auto,q_auto,w_1200,c_limit'),
     thumbnailPublicId: doc.thumbnailPublicId,
@@ -64,22 +66,16 @@ export async function POST(request) {
     const body = await request.json();
     const title = typeof body?.title === 'string' ? body.title.trim() : '';
     const subtitle = typeof body?.subtitle === 'string' ? body.subtitle.trim() : '';
-    const youtubeUrl = typeof body?.youtubeUrl === 'string' ? body.youtubeUrl.trim() : '';
+    const videoUrl = typeof body?.videoUrl === 'string' ? body.videoUrl.trim() : '';
+    const videoPublicId =
+      typeof body?.videoPublicId === 'string' ? body.videoPublicId.trim() : '';
     const thumbnailUrl = typeof body?.thumbnailUrl === 'string' ? body.thumbnailUrl.trim() : '';
     const thumbnailPublicId =
       typeof body?.thumbnailPublicId === 'string' ? body.thumbnailPublicId.trim() : '';
 
-    if (!title || !youtubeUrl || !thumbnailUrl || !thumbnailPublicId) {
+    if (!title || !videoUrl || !videoPublicId || !thumbnailUrl || !thumbnailPublicId) {
       return NextResponse.json(
-        { error: 'Title, YouTube link, and thumbnail photo are required.' },
-        { status: 400 }
-      );
-    }
-
-    const ytId = extractYouTubeId(youtubeUrl);
-    if (!ytId) {
-      return NextResponse.json(
-        { error: 'Invalid YouTube link. Please paste a valid YouTube video URL.' },
+        { error: 'Title, video file, and thumbnail photo are required.' },
         { status: 400 }
       );
     }
@@ -91,8 +87,9 @@ export async function POST(request) {
     const created = await CommercialVideo.create({
       title,
       subtitle,
-      youtubeUrl,
-      ytId,
+      videoType: 'mp4',
+      videoUrl,
+      videoPublicId,
       thumbnailUrl,
       thumbnailPublicId,
       order: nextOrder,
