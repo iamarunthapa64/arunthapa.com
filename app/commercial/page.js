@@ -48,6 +48,7 @@ export default async function CommercialPage() {
       <VideoPopup
         items={items}
         usePlyr
+        autoPlayMuted
         columns={2}
         aspect="4/3"
         initialHasMore={hasMore}

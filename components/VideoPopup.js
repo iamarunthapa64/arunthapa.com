@@ -6,6 +6,7 @@ import PlyrYouTube from '@/components/PlyrYouTube';
 export default function VideoPopup({
   items: initialItems = [],
   usePlyr = false,
+  autoPlayMuted = false,
   columns = 3,
   aspect = '16/9',
   initialHasMore = false,
@@ -53,7 +54,7 @@ export default function VideoPopup({
           const isMp4 = item.videoType === 'mp4' && Boolean(item.videoUrl);
           const isYt = Boolean(item.ytId);
           const isPlayable = isMp4 || isYt;
-          const isPlaying = isPlayable && playingId === item.id;
+          const isPlaying = isPlayable && (autoPlayMuted || playingId === item.id);
 
           if (isPlayable) {
             return (
@@ -66,6 +67,8 @@ export default function VideoPopup({
                         videoUrl={item.videoUrl}
                         poster={item.thumbUrl}
                         title={item.title}
+                        muted={autoPlayMuted}
+                        loop={autoPlayMuted}
                       />
                     ) : (
                       <iframe

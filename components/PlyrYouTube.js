@@ -3,7 +3,14 @@
 import { useEffect, useRef } from 'react';
 import 'plyr/dist/plyr.css';
 
-export default function PlyrYouTube({ ytId, videoUrl, poster, title }) {
+export default function PlyrYouTube({
+  ytId,
+  videoUrl,
+  poster,
+  title,
+  muted = false,
+  loop = false,
+}) {
   const containerRef = useRef(null);
 
   useEffect(() => {
@@ -14,6 +21,8 @@ export default function PlyrYouTube({ ytId, videoUrl, poster, title }) {
       if (cancelled || !containerRef.current) return;
       player = new Plyr(containerRef.current, {
         autoplay: true,
+        muted,
+        loop: { active: loop },
         controls: [
           'play-large',
           'play',
@@ -29,6 +38,14 @@ export default function PlyrYouTube({ ytId, videoUrl, poster, title }) {
           modestbranding: 1,
         },
       });
+
+      if (muted) {
+        player.on('ready', () => {
+          player.muted = true;
+          const p = player.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        });
+      }
     });
 
     return () => {
@@ -37,12 +54,15 @@ export default function PlyrYouTube({ ytId, videoUrl, poster, title }) {
         player.destroy();
       }
     };
-  }, [ytId, videoUrl]);
+  }, [ytId, videoUrl, muted, loop]);
 
   if (videoUrl) {
     return (
       <video
         ref={containerRef}
+        autoPlay
+        muted={muted}
+        loop={loop}
         playsInline
         controls
         poster={poster || undefined}
