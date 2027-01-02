@@ -10,18 +10,14 @@ export const metadata = {
   title: 'Commercial — Arun Thapa',
 };
 
-const PAGE_SIZE = 4;
-
 async function getCommercialVideos() {
-  if (!process.env.MONGODB_URI) return { videos: [], hasMore: false };
+  if (!process.env.MONGODB_URI) return [];
   try {
     await connectDB();
     const docs = await CommercialVideo.find({})
       .sort({ order: 1, createdAt: -1 })
-      .limit(PAGE_SIZE + 1)
       .lean();
-    const hasMore = docs.length > PAGE_SIZE;
-    const videos = docs.slice(0, PAGE_SIZE).map((doc) => ({
+    return docs.map((doc) => ({
       id: String(doc._id),
       title: doc.title,
       subtitle: doc.subtitle || '',
@@ -31,15 +27,14 @@ async function getCommercialVideos() {
       href: doc.videoUrl || doc.youtubeUrl || '#',
       thumbUrl: cloudinaryTransform(doc.thumbnailUrl, 'f_auto,q_auto,w_1200,c_limit'),
     }));
-    return { videos, hasMore };
   } catch (err) {
     console.error('CommercialPage getCommercialVideos error:', err);
-    return { videos: [], hasMore: false };
+    return [];
   }
 }
 
 export default async function CommercialPage() {
-  const { videos, hasMore } = await getCommercialVideos();
+  const videos = await getCommercialVideos();
   const items = [...videos, ...commercialWork];
 
   return (
@@ -51,9 +46,6 @@ export default async function CommercialPage() {
         playOnHover
         columns={2}
         aspect="4/3"
-        initialHasMore={hasMore}
-        loadMoreUrl="/api/commercial-videos"
-        pageSize={PAGE_SIZE}
       />
     </section>
   );

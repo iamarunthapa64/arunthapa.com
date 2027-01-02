@@ -2,10 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export default function PhotoGrid({ initialPhotos = [], initialHasMore = false, pageSize = 20 }) {
-  const [photos, setPhotos] = useState(initialPhotos);
-  const [hasMore, setHasMore] = useState(initialHasMore);
-  const [loadingMore, setLoadingMore] = useState(false);
+export default function PhotoGrid({ initialPhotos = [] }) {
+  const photos = initialPhotos;
 
   const [activeIndex, setActiveIndex] = useState(null);
   const [fading, setFading] = useState(false);
@@ -77,22 +75,6 @@ export default function PhotoGrid({ initialPhotos = [], initialHasMore = false, 
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [isOpen, closeLightbox, stepLightbox]);
 
-  async function handleLoadMore() {
-    if (loadingMore || !hasMore) return;
-    setLoadingMore(true);
-    try {
-      const res = await fetch(`/api/photos?skip=${photos.length}&limit=${pageSize}`);
-      if (!res.ok) throw new Error('Failed to load more photos');
-      const data = await res.json();
-      setPhotos((prev) => [...prev, ...(data.photos || [])]);
-      setHasMore(Boolean(data.hasMore));
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoadingMore(false);
-    }
-  }
-
   const currentPhoto = activeIndex !== null ? photos[activeIndex] : null;
 
   return (
@@ -127,19 +109,6 @@ export default function PhotoGrid({ initialPhotos = [], initialHasMore = false, 
           </div>
         ))}
       </div>
-
-      {hasMore && (
-        <div className="load-more-wrap">
-          <button
-            type="button"
-            className="load-more"
-            onClick={handleLoadMore}
-            disabled={loadingMore}
-          >
-            {loadingMore ? 'loading...' : 'load more'}
-          </button>
-        </div>
-      )}
 
       <div
         className="lb"
