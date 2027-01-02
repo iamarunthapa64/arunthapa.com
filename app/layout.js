@@ -1,4 +1,5 @@
 import { Lora } from 'next/font/google';
+import Script from 'next/script';
 import Sidebar from '@/components/Sidebar';
 import './globals.css';
 
@@ -29,6 +30,12 @@ export default function RootLayout({ children }) {
           <main>{children}</main>
           <footer>© 2026 Arun Thapa</footer>
         </div>
+        <Script
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon='{"token": "71a77195350042ea9fec0dc69beed6d5"}'
+          type="module"
+          strategy="afterInteractive"
+        />
       </body>
     </html>
   );
